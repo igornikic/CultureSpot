@@ -4,7 +4,7 @@ import java.io.FileInputStream
 val localProps = Properties().apply {
     load(FileInputStream(rootProject.file("local.properties")))
 }
-
+val mapsApiKey: String = localProps.getProperty("MAPS_API_KEY") ?: ""
 android.buildFeatures.buildConfig = true
 
 plugins {
@@ -16,6 +16,12 @@ plugins {
     // Hilt
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
+}
+
+buildscript {
+    dependencies {
+        classpath("com.google.android.libraries.mapsplatform.secrets-gradle-plugin:secrets-gradle-plugin:2.0.1")
+    }
 }
 
 android {
@@ -31,6 +37,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${localProps["CLOUDINARY_CLOUD_NAME"]}\"")
         buildConfigField("String", "CLOUDINARY_API_KEY", "\"${localProps["CLOUDINARY_API_KEY"]}\"")
         buildConfigField("String", "CLOUDINARY_API_SECRET", "\"${localProps["CLOUDINARY_API_SECRET"]}\"")
@@ -67,6 +74,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.navigation.compose)
 
     implementation("com.cloudinary:cloudinary-android:3.1.1") {
         exclude(group = "com.facebook.fresco")
@@ -89,8 +97,13 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
 
     implementation("com.google.dagger:hilt-android:2.56.2")
+    implementation(libs.androidx.hilt.navigation.compose)
+
     implementation(libs.androidx.compose.ui.text)
     ksp("com.google.dagger:hilt-android-compiler:2.56.2")
+
+    implementation("com.google.android.gms:play-services-maps:19.2.0")
+    implementation("com.google.maps.android:maps-compose:6.9.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

@@ -7,6 +7,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,7 +17,6 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,41 +26,45 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.example.culturespot.BuildConfig
 import java.io.File
-
+import androidx.compose.ui.res.painterResource
+import com.example.culturespot.R
 @Composable
 fun SignUpScreen(
+    navController: NavController,
     modifier: Modifier = Modifier,
-    viewModel: SignUpViewModel = viewModel()
+    viewModel: SignUpViewModel = hiltViewModel()
 ) {
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var firstName by remember { mutableStateOf("") }
-    var lastName by remember { mutableStateOf("") }
-    var phoneNumber by rememberSaveable { mutableStateOf("") }
-    var photoUri by remember { mutableStateOf<Uri?>(null) }
-    var showPassword by remember { mutableStateOf(false) }
-
     val context = LocalContext.current
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
 
-    val signUpSuccess = viewModel.signUpSuccess.value
-    val signUpError = viewModel.signUpError.value
+    val username by viewModel.username
+    val password by viewModel.password
+    val firstName by viewModel.firstName
+    val lastName by viewModel.lastName
+    val phoneNumber by viewModel.phoneNumber
+    val photoUri by viewModel.photoUri
+    val showPassword by viewModel.showPassword
+
+    val signUpSuccess by viewModel.signUpSuccess
+    val signUpError by viewModel.signUpError
 
     // Gallery picker
     val pickMedia = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri -> photoUri = uri }
+    ) { uri -> viewModel.photoUri.value = uri }
 
     // Camera capture
     val takePicture = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
-    ) { success -> if (success) photoUri = tempCameraUri }
+    ) { success -> if (success) viewModel.photoUri.value = tempCameraUri }
 
     fun createImageUri(context: Context): Uri {
         val imageFile = File.createTempFile("profile_", ".jpg", context.cacheDir).apply { deleteOnExit() }
@@ -89,14 +93,14 @@ fun SignUpScreen(
             // Input fields
             OutlinedTextField(
                 value = username,
-                onValueChange = { username = it },
+                onValueChange = { viewModel.username.value = it },
                 label = { Text("Username") },
                 modifier = Modifier.fillMaxWidth()
             )
 
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = { viewModel.password.value = it },
                 label = { Text("Password") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -104,7 +108,7 @@ fun SignUpScreen(
                 keyboardOptions = KeyboardOptions.Default,
                 trailingIcon = {
                     val icon = if (showPassword) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
-                    IconButton(onClick = { showPassword = !showPassword }) {
+                    IconButton(onClick = { viewModel.showPassword.value = !showPassword }) {
                         Icon(icon, contentDescription = null, tint = Color.Gray)
                     }
                 }
@@ -112,14 +116,14 @@ fun SignUpScreen(
 
             OutlinedTextField(
                 value = firstName,
-                onValueChange = { firstName = it },
+                onValueChange = { viewModel.firstName.value = it },
                 label = { Text("First Name") },
                 modifier = Modifier.fillMaxWidth()
             )
 
             OutlinedTextField(
                 value = lastName,
-                onValueChange = { lastName = it },
+                onValueChange = { viewModel.lastName.value = it },
                 label = { Text("Last Name") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -129,7 +133,8 @@ fun SignUpScreen(
                 value = phoneNumber,
                 onValueChange = {
                     val stripped = numericRegex.replace(it, "")
-                    phoneNumber = if (stripped.length >= 10) stripped.substring(0..9) else stripped
+                    viewModel.phoneNumber.value =
+                        if (stripped.length >= 10) stripped.substring(0..9) else stripped
                 },
                 label = { Text("Enter Phone Number") },
                 modifier = Modifier.fillMaxWidth(),
@@ -140,7 +145,7 @@ fun SignUpScreen(
             // Avatar picker
             AvatarPicker(
                 photoUri = photoUri,
-                onRemove = { photoUri = null },
+                onRemove = { viewModel.photoUri.value = null },
                 pickGallery = { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 takePhoto = {
                     val uri = createImageUri(context)
@@ -151,18 +156,22 @@ fun SignUpScreen(
 
             // Sign up button
             Button(
-                onClick = {
-                    if (username.isBlank() || password.isBlank() || firstName.isBlank() || lastName.isBlank() || phoneNumber.isBlank()) {
-                        viewModel.signUpSuccess.value = false
-                        viewModel.signUpError.value = "All fields are required"
-                        return@Button
-                    }
-
-                    viewModel.register(username, password, firstName, lastName, phoneNumber, photoUri)
-                },
+                onClick = { viewModel.register() },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Sign Up")
+            }
+
+            Row {
+                Text(text = "Already have an account? ", color = MaterialTheme.colorScheme.primary)
+                Text(
+                    text = "Sign In",
+                    color = MaterialTheme.colorScheme.primary,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier.clickable {
+                        navController.navigate("signin")
+                    }
+                )
             }
 
             // Feedback
@@ -186,16 +195,26 @@ fun AvatarPicker(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size(60.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val painter = if (photoUri != null) {
+                rememberAsyncImagePainter(photoUri)
+            } else {
+                painterResource(id = R.drawable.default_avatar) // lokalna slika iz drawable
+            }
+
+            Image(
+                painter = painter,
+                contentDescription = "Profile photo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
+
             if (photoUri != null) {
-                Image(
-                    painter = rememberAsyncImagePainter(photoUri),
-                    contentDescription = "Profile photo",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                )
                 IconButton(
                     onClick = onRemove,
                     modifier = Modifier
@@ -210,15 +229,6 @@ fun AvatarPicker(
                         modifier = Modifier.size(16.dp)
                     )
                 }
-            } else {
-                Image(
-                    painter = rememberAsyncImagePainter("https://res.cloudinary.com/${BuildConfig.CLOUDINARY_CLOUD_NAME}/image/upload/v1757901407/default-avatar_fpawnn.png"),
-                    contentDescription = "Default avatar",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                )
             }
         }
 

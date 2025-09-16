@@ -59,4 +59,13 @@ class AuthRepository @Inject constructor(
             }
         }
     }
+
+    fun loginUser(
+        email: String,
+        password: String,
+        onComplete: (Boolean, Exception?) -> Unit
+    ) {
+        authRemoteDataSource.login(email, password, onComplete)
+    }
+
 }

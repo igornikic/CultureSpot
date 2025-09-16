@@ -42,6 +42,20 @@ class AuthRemoteDataSource @Inject constructor(
             }
     }
 
+    fun login(
+        email: String,
+        password: String,
+        onComplete: (Boolean, Exception?) -> Unit
+    ) {
+        auth.signInWithEmailAndPassword(email, password)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    onComplete(true, null)
+                } else {
+                    onComplete(false, task.exception)
+                }
+            }
+    }
     fun checkUsernameExists(username: String, onResult: (Boolean, Exception?) -> Unit) {
         firestore.collection("users")
             .whereEqualTo("username", username)
