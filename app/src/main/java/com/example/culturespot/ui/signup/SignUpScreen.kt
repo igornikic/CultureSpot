@@ -32,7 +32,6 @@ import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
-import com.example.culturespot.BuildConfig
 import java.io.File
 import androidx.compose.ui.res.painterResource
 import com.example.culturespot.R
@@ -176,7 +175,13 @@ fun SignUpScreen(
 
             // Feedback
             signUpSuccess?.let { success ->
-                if (success) Text("Sign up successful!", color = MaterialTheme.colorScheme.primary)
+                if (success) {
+                    LaunchedEffect(Unit) {
+                        navController.navigate("map") {
+                            popUpTo("signup") { inclusive = true } // ukloni signup iz backstack-a
+                        }
+                    }
+                }
                 else Text("Error: $signUpError", color = MaterialTheme.colorScheme.error)
             }
         }

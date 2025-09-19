@@ -100,6 +100,7 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
 
     implementation(libs.androidx.compose.ui.text)
+    implementation(libs.play.services.location)
     ksp("com.google.dagger:hilt-android-compiler:2.56.2")
 
     implementation("com.google.android.gms:play-services-maps:19.2.0")

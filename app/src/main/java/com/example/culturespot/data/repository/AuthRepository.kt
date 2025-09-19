@@ -34,6 +34,18 @@ class AuthRepository @Inject constructor(
 
                 val userId = authRemoteDataSource.currentUser?.uid ?: ""
 
+                // Setovanje displayName u Auth
+                val currentUser = authRemoteDataSource.currentUser
+                val profileUpdates = com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                    .setDisplayName(username)
+                    .build()
+
+                currentUser?.updateProfile(profileUpdates)?.addOnCompleteListener { task ->
+                    if (!task.isSuccessful) {
+                        println("Error while setting displayName: ${task.exception}")
+                    }
+                }
+
                 val uploadAndSave: (String?) -> Unit = { photoUrl ->
                     val userMap = mapOf(
                         "username" to username,

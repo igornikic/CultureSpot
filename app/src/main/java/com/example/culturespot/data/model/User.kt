@@ -1,6 +1,8 @@
 package com.example.culturespot.data.model
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.GeoPoint
+import com.google.firebase.Timestamp
 
 data class User(
     @DocumentId val id: String = "",
@@ -8,5 +10,10 @@ data class User(
     val firstName: String = "",
     val lastName: String = "",
     val phone: String = "",
-    val photo: String = ""
+    val photo: String = "",
+    val location: GeoPoint? = null,
+    val lastLocationUpdate: Timestamp? = null,
+    val points: Int = 0,
+    val visitedSpotIds: List<String> = emptyList(),
+    val rank: String = "Beginner"
 )
